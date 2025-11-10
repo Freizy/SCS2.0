@@ -1,0 +1,234 @@
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+<div class="egoticket_tickets" id="egotickets-widget-container">
+  <div
+    class="egotickets-loading-state"
+    style="
+      padding: 40px 20px;
+      text-align: center;
+      background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+      border: 1px solid #dee2e6;
+      border-radius: 8px;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+        sans-serif;
+      color: #495057;
+      min-height: 200px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+    "
+  >
+    <div
+      style="
+        width: 32px;
+        height: 32px;
+        border: 3px solid #f3f3f3;
+        border-top: 3px solid #007cba;
+        border-radius: 50%;
+        animation: egotickets-spin 1s linear infinite;
+        margin-bottom: 16px;
+      "
+    ></div>
+    <div style="font-size: 16px; font-weight: 500; margin-bottom: 8px">
+      Loading Event Tickets...
+    </div>
+    <div style="font-size: 14px; color: #6c757d">Powered by eGotickets</div>
+  </div>
+</div>
+
+<style>
+  /* 🔑 Add styles for responsiveness and clean layout */
+  .egoticket_tickets,
+  .egotickets-error-state,
+  .egotickets-noscript-fallback {
+    /* Add some horizontal margin on small screens for breathing room */
+    margin: 20px 10px;
+  }
+
+  @keyframes egotickets-spin {
+    0% {
+      transform: rotate(0deg);
+    }
+    100% {
+      transform: rotate(360deg);
+    }
+  }
+
+  /* 📱 Optional: Adjust padding for very small screens */
+  @media (max-width: 480px) {
+    .egotickets-loading-state {
+      padding: 20px 10px !important; /* Smaller padding on tiny screens */
+    }
+  }
+</style>
+
+<script type="text/javascript">
+  (function () {
+    "use strict";
+
+    // Configuration
+    var WIDGET_CONFIG = {
+      maxRetries: 3,
+      retryDelay: 2000,
+      loadTimeout: 15000,
+      // 🔑 Removed '&skip_mobile=true' from the URL to allow the widget itself to handle mobile view.
+      widgetUrl:
+        "https://egotickets.com/embed/supercar-spectacle-edition-1.js?v=2.0",
+    };
+
+    var attempts = 0;
+    var loadTimeout;
+
+    function showError(message, canRetry) {
+      var container =
+        document.getElementById("egotickets-widget-container") ||
+        document.querySelector(".egoticket_tickets");
+
+      if (!container) return;
+
+      var retryButton = canRetry
+        ? // 🔑 Updated retry button style for better mobile tap target
+          '<button onclick="loadEgoTicketsWidget()" style="' +
+          "background: #007cba; color: white; border: none; padding: 12px 24px; " +
+          "border-radius: 6px; cursor: pointer; font-size: 16px; margin-top: 20px; " +
+          "width: 100%; max-width: 300px; box-sizing: border-box; " /* Full width on small screen, max width on larger */ +
+          'transition: background-color 0.3s;" ' +
+          "onmouseover=\"this.style.backgroundColor='#005a87'\" " +
+          "onmouseout=\"this.style.backgroundColor='#007cba'\">" +
+          "Retry Loading</button>"
+        : "";
+
+      // 🔑 Added class for easier styling and adjusted padding
+      container.innerHTML =
+        '<div class="egotickets-error-state" style="' +
+        "padding: 30px 20px; text-align: center; background: #f8f9fa; " +
+        "border: 1px solid #dc3545; border-radius: 8px; " +
+        "font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; " +
+        "color: #721c24; min-height: 200px; display: flex; flex-direction: column; " +
+        'justify-content: center; align-items: center;">' +
+        '<div style="font-size: 48px; margin-bottom: 16px;">⚠️</div>' +
+        '<div style="font-size: 18px; font-weight: 600; margin-bottom: 8px;">' +
+        message +
+        "</div>" +
+        '<div style="font-size: 14px; color: #6c757d; margin-bottom: 8px;">' +
+        "Please check your internet connection and try again</div>" +
+        retryButton +
+        '<div style="font-size: 12px; color: #6c757d; margin-top: 16px;">' +
+        "Powered by eGotickets</div>" +
+        "</div>";
+    }
+
+    function loadEgoTicketsWidget() {
+      attempts++;
+
+      // Clear any existing timeout
+      if (loadTimeout) {
+        clearTimeout(loadTimeout);
+      }
+
+      // Set up timeout for this attempt
+      loadTimeout = setTimeout(function () {
+        console.warn(
+          "EgoTickets: Widget load timeout (attempt " + attempts + ")"
+        );
+        if (attempts < WIDGET_CONFIG.maxRetries) {
+          setTimeout(loadEgoTicketsWidget, WIDGET_CONFIG.retryDelay);
+        } else {
+          showError(
+            "Loading timed out after " + WIDGET_CONFIG.maxRetries + " attempts",
+            true
+          );
+        }
+      }, WIDGET_CONFIG.loadTimeout);
+
+      // Create and configure script element
+      var script = document.createElement("script");
+      script.type = "text/javascript";
+      script.async = true;
+      script.src = WIDGET_CONFIG.widgetUrl;
+
+      // Handle successful load
+      script.onload = function () {
+        clearTimeout(loadTimeout);
+        console.log("EgoTickets: Widget loaded successfully");
+      };
+
+      // Handle load errors
+      script.onerror = function () {
+        clearTimeout(loadTimeout);
+        console.warn(
+          "EgoTickets: Failed to load widget script (attempt " + attempts + ")"
+        );
+
+        if (attempts < WIDGET_CONFIG.maxRetries) {
+          setTimeout(loadEgoTicketsWidget, WIDGET_CONFIG.retryDelay);
+        } else {
+          showError("Unable to load ticket widget", true);
+        }
+      };
+
+      // Append script to page
+      var target =
+        document.getElementsByTagName("head")[0] ||
+        document.getElementsByTagName("body")[0] ||
+        document.documentElement;
+      target.appendChild(script);
+    }
+
+    // Initialize widget loading
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", loadEgoTicketsWidget);
+    } else {
+      loadEgoTicketsWidget();
+    }
+
+    // Make retry function globally available
+    window.loadEgoTicketsWidget = loadEgoTicketsWidget;
+  })();
+</script>
+
+<noscript>
+  <div
+    class="egotickets-noscript-fallback"
+    style="
+      padding: 20px;
+      text-align: center;
+      border: 1px solid #ffc107;
+      background: #fff3cd;
+      border-radius: 8px;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+        sans-serif;
+      color: #856404;
+      margin: 20px 0;
+    "
+  >
+    <h3 style="margin-top: 0; color: #856404; font-size: 1.2em">
+      JavaScript Required
+    </h3>
+    <p style="margin-bottom: 16px">
+      This event ticketing widget requires JavaScript to function properly.
+    </p>
+    <p style="margin-bottom: 0">
+      <a
+        href="https://egotickets.com/events/supercar-spectacle-edition-1"
+        style="
+          display: block; /* 🔑 Make button take full width on mobile */
+          max-width: 300px; /* Limit max width for larger screens */
+          margin: 0 auto; /* Center the button */
+          background: #007cba;
+          color: white;
+          text-decoration: none;
+          padding: 12px 24px;
+          border-radius: 6px;
+          font-weight: 500;
+          transition: background-color 0.3s;
+        "
+        onmouseover="this.style.backgroundColor='#005a87'"
+        onmouseout="this.style.backgroundColor='#007cba'"
+      >
+        View Tickets on eGotickets.com →
+      </a>
+    </p>
+  </div>
+</noscript>
